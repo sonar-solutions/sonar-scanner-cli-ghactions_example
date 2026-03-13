@@ -1,0 +1,45 @@
+on:
+    # Trigger analysis when pushing to your main branches, and when creating a pull request.
+    push:
+      paths:
+        - 'src/**'
+      branches:
+        - main
+        - master
+        - develop
+        - 'releases/**'
+    pull_request:
+        types: [opened, synchronize, reopened]
+    workflow_dispatch:
+      inputs:
+       PROJECT_KEY:
+          description: 'SonarQube project key'
+          required: false
+          default: ''
+       SONAR_ORGANIZATION:
+         description: 'SonarQube Cloud organization key'
+         required: false
+         default: ''
+  
+name: SonarQube-Cloud
+jobs:
+    sonarqube:
+      runs-on: ubuntu-latest
+      steps:
+      - uses: actions/checkout@v6
+        with:
+          # Disabling shallow clones is recommended for improving the relevancy of reporting
+          fetch-depth: 0
+      - name: SonarQube Scan
+        uses: sonarsource/sonarqube-scan-action@v7 # See the latest version at https://github.com/marketplace/actions/official-sonarqube-scan
+        env:
+          SONAR_TOKEN: ${{ secrets.SONARQUBE_CLOUD_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        with:
+          args: >
+            -Dsonar.verbose=true
+            -Dsonar.sources=src/
+            -Dsonar.projectBaseDir=sonar-scanner/
+            -Dsonar.projectKey=${{ inputs.PROJECT_KEY }}
+            -Dsonar.organization=${{ inputs.SONAR_ORGANIZATION }}
+  
